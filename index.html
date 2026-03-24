@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voss — Precision Shaving, Reimagined</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            surface: {
+              DEFAULT: '#f2f2f4',
+              light: '#fdfdfd',
+              warm: '#f8f8f8',
+              card: '#ffffff',
+            },
+            ink: {
+              DEFAULT: '#0f1012',
+              soft: '#1d1e20',
+              muted: '#6e6e78',
+              faint: '#a0a0ab',
+              ghost: '#c8c8d0',
+            },
+            blue: {
+              DEFAULT: '#0071e3',
+              light: '#3d9cf0',
+              muted: 'rgba(0, 113, 227, 0.08)',
+            },
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; font-size: 10px; }
+
+    body { font-size: 1.6rem; }
+
+    /* Noise grain — very subtle on light bg */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0.018;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 128px 128px;
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(2.4rem);
+      filter: blur(4px);
+      transition: all 0.8s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+    .stagger-1 { transition-delay: 80ms; }
+    .stagger-2 { transition-delay: 160ms; }
+    .stagger-3 { transition-delay: 240ms; }
+    .stagger-4 { transition-delay: 320ms; }
+    .stagger-5 { transition-delay: 400ms; }
+
+    /* Pill button */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 5.4rem;
+      font-size: 1.4rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      padding: 0.6rem 1.4rem;
+      white-space: nowrap;
+      transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .pill-outline {
+      border: 0.72px solid currentColor;
+    }
+    .pill-filled {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+
+    /* Arrow link */
+    .arrow-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 1.2rem;
+      font-size: 1.6rem;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: #0071e3;
+      transition: gap 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .arrow-link:hover { gap: 1.8rem; }
+    .arrow-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.2px solid currentColor;
+      border-radius: 94px;
+      width: 2.8rem;
+      height: 1.6rem;
+      overflow: hidden;
+    }
+
+    /* Floating nav — Augen style */
+    .nav-glass {
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background-color: rgba(120, 120, 128, 0.1);
+      transition: background-color 0.4s, color 0.4s;
+    }
+
+    /* Nav dark mode — toggled via JS when over dark sections */
+    nav.nav-dark .nav-glass {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+    nav.nav-dark .nav-logo { color: #f2f2f4; }
+    nav.nav-dark .nav-link { color: rgba(242, 242, 244, 0.7); }
+    nav.nav-dark .nav-link:hover { color: #f2f2f4; }
+    nav.nav-dark .nav-link-accent { color: #3d9cf0; }
+    nav.nav-dark .burger-line { background-color: #f2f2f4; }
+
+    /* Divider line */
+    .line { background-color: rgba(15, 16, 18, 0.08); height: 0.5px; width: 100%; }
+
+    /* Marquee */
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .marquee-track { animation: marquee 40s linear infinite; }
+
+    /* Product float */
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-14px); }
+    }
+    .animate-float { animation: float 6s ease-in-out infinite; }
+
+    /* Spec shimmer */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .shimmer {
+      background: linear-gradient(90deg, transparent, rgba(0,113,227,0.03), transparent);
+      background-size: 200% 100%;
+      animation: shimmer 4s ease-in-out infinite;
+    }
+
+    /* Counter */
+    .counter { font-variant-numeric: tabular-nums; }
+
+    /* Product glow for light bg */
+    .product-glow {
+      filter: drop-shadow(0 30px 60px rgba(0,0,0,0.08)) drop-shadow(0 8px 20px rgba(0,0,0,0.05));
+    }
+
+    /* Section padding helper */
+    .section-pad { padding: 12rem 0; }
+    @media (max-width: 834px) { .section-pad { padding: 8rem 0; } }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #f2f2f4; }
+    ::-webkit-scrollbar-thumb { background: #c8c8d0; border-radius: 2px; }
+
+    /* Details marker */
+    details summary::-webkit-details-marker { display: none; }
+    details summary { list-style: none; }
+
+    /* Bottom gradient on hero */
+    .hero-fade {
+      background: linear-gradient(0deg, #fdfdfd 0%, rgba(253,253,253,0) 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-ink font-sans antialiased overflow-x-hidden" style="font-size:1.6rem;">
+
+  <!-- ═══════════════ NAV — AUGEN STYLE FLOATING ═══════════════ -->
+  <nav class="fixed top-0 left-0 right-0 z-40 flex justify-between items-center px-[5vw] pt-[3rem]" id="navbar">
+    <!-- Logo circle -->
+    <a href="#" class="nav-glass w-[4.9rem] h-[4.9rem] md:w-[4.5rem] md:h-[4.5rem] rounded-full flex items-center justify-center">
+      <span class="nav-logo font-semibold text-[1.4rem] tracking-tight text-ink transition-colors duration-400">V</span>
+    </a>
+
+    <!-- Center nav links -->
+    <div class="hidden md:flex items-center nav-glass rounded-[1rem] h-[4.5rem] px-[3rem] gap-[4rem]">
+      <a href="#features" class="nav-link text-[1.4rem] font-normal tracking-[-0.02em] text-ink/70 hover:text-ink transition-colors duration-300">Features</a>
+      <a href="#engineering" class="nav-link text-[1.4rem] font-normal tracking-[-0.02em] text-ink/70 hover:text-ink transition-colors duration-300">Engineering</a>
+      <a href="#specs" class="nav-link text-[1.4rem] font-normal tracking-[-0.02em] text-ink/70 hover:text-ink transition-colors duration-300">Specs</a>
+      <a href="#reviews" class="nav-link text-[1.4rem] font-normal tracking-[-0.02em] text-ink/70 hover:text-ink transition-colors duration-300">Reviews</a>
+      <a href="#order" class="nav-link nav-link-accent text-[1.4rem] font-normal tracking-[-0.02em] text-blue hover:text-blue-light transition-colors duration-300">Order</a>
+    </div>
+
+    <!-- Burger (mobile) -->
+    <button class="md:hidden nav-glass w-[4.9rem] h-[4.9rem] rounded-[1rem] flex flex-col items-center justify-center gap-[0.8rem]">
+      <span class="burger-line block w-[1.9rem] h-px bg-ink transition-colors duration-400"></span>
+      <span class="burger-line block w-[1.9rem] h-px bg-ink transition-colors duration-400"></span>
+    </button>
+  </nav>
+
+  <!-- ═══════════════ HERO — AUGEN STYLE ═══════════════ -->
+  <section class="min-h-[100svh] relative overflow-hidden bg-surface-light flex flex-col">
+    <!-- Background Video -->
+    <video
+      autoplay muted loop playsinline
+      class="absolute inset-0 w-full h-full object-cover"
+      style="z-index: 0;"
+    >
+      <source src="shave.mp4" type="video/mp4" />
+    </video>
+
+    <!-- Fade overlays -->
+    <div class="absolute inset-0 pointer-events-none" style="z-index: 1; background: radial-gradient(ellipse at center, rgba(253,253,253,0.2) 20%, rgba(253,253,253,0.85) 75%);"></div>
+    <div class="absolute bottom-0 left-0 right-0 h-[55%] hero-fade pointer-events-none" style="z-index: 1;"></div>
+    <div class="absolute top-0 left-0 right-0 h-[20%] pointer-events-none" style="z-index: 1; background: linear-gradient(to bottom, #fdfdfd 0%, transparent 100%);"></div>
+
+    <!-- Content -->
+    <div class="relative flex-1 flex items-end px-[5vw] pb-[3rem] md:pb-[4.3rem] pt-[15rem]" style="z-index: 2;">
+      <div class="w-full grid grid-cols-1 md:grid-cols-5 gap-[2.5vw]">
+        <!-- Left column -->
+        <div class="md:col-span-2 flex flex-col justify-end items-center md:items-start text-center md:text-left">
+          <div class="reveal">
+            <svg class="mx-auto md:mx-0" width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#0f1012" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9l2.83 2.83M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9l2.83-2.83"/>
+            </svg>
+          </div>
+
+          <h1 class="reveal stagger-1 text-[2.5rem] md:text-[2.7rem] font-light tracking-[-0.02em] leading-[1.2] mt-[1.2rem] max-w-[24rem]">
+            Precision shaving,<br/>reimagined.
+          </h1>
+
+          <div class="reveal stagger-2 flex items-center gap-[0.6rem] mt-[2.6rem] flex-wrap justify-center md:justify-start">
+            <span class="text-[1.4rem] font-normal tracking-[-0.02em] text-ink/50 hidden md:inline">Voss Pro</span>
+            <span class="pill pill-outline text-blue text-[1.2rem]">Titanium Blade</span>
+            <span class="pill pill-filled text-ink/60 text-[1.2rem]">14,000 RPM</span>
+            <span class="pill pill-filled text-ink/60 text-[1.2rem]">IPX7</span>
+          </div>
+
+          <div class="reveal stagger-3 mt-[4rem] md:mt-[7.2rem]">
+            <a href="#order" class="arrow-link">
+              <span>Order now</span>
+              <span class="arrow-icon">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ INTRO — AUGEN STYLE ═══════════════ -->
+  <section class="section-pad bg-surface">
+    <div class="px-[5vw] grid grid-cols-1 md:grid-cols-5 gap-[2.5vw]">
+      <div class="md:col-span-1 md:col-start-2 reveal">
+        <p class="text-[1.2rem] md:text-[1.4rem] font-normal tracking-[-0.02em] leading-[1.2]">
+          <span class="block text-ink/50">About Voss</span>
+          <span class="block text-ink">The shaver</span>
+        </p>
+      </div>
+      <div class="md:col-span-2 md:col-start-3 reveal stagger-1">
+        <p class="text-[2.5rem] md:text-[2.7rem] font-light tracking-[-0.02em] leading-[1.2]">
+          We designed a shaver that adapts to you — not the other way around. Every surface, sensor, and blade angle is engineered to deliver
+          <span class="text-blue">zero-irritation precision</span>
+          across any skin type and hair density.
+        </p>
+        <div class="mt-[6rem] md:mt-[4.5rem] reveal stagger-2">
+          <a href="#features" class="arrow-link">
+            <span>Explore features</span>
+            <span class="arrow-icon">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ FEATURES — AUGEN NUMBERED LIST ═══════════════ -->
+  <section id="features" class="bg-ink text-surface section-pad">
+    <div class="px-[5vw]">
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-[2.5vw] mb-[7rem] md:mb-[8.2rem]">
+        <div class="md:col-span-2 md:col-start-3 reveal">
+          <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.2]">
+            <span class="block text-surface/50">What sets it apart</span>
+            <span class="block text-blue">Core technology</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Feature items -->
+      <div class="space-y-0">
+        <!-- Feature 1 -->
+        <div class="reveal grid grid-cols-1 md:grid-cols-5 gap-[2.5vw] py-[5rem] md:py-[4.2rem] border-t border-white/[0.08]">
+          <div class="md:col-span-1 md:col-start-2">
+            <span class="text-[1.2rem] md:text-[1.4rem] tracking-[-0.02em] text-surface/40 block mb-[0.5rem]">01</span>
+          </div>
+          <div class="md:col-span-3">
+            <h3 class="text-[2.5rem] md:text-[2.7rem] font-light tracking-[-0.02em] leading-[1.2] mb-[1.5rem]">Six-Blade Titanium Head</h3>
+            <div class="line bg-white/[0.1] mb-[2rem]"></div>
+            <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.5] text-surface/60 max-w-[50rem]">
+              Each blade is individually spring-loaded and coated with titanium nitride for 3x edge retention. The flexing head contours to jaw, chin, and neck without pressure adjustments. Rated for 18 months of daily use.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="reveal grid grid-cols-1 md:grid-cols-5 gap-[2.5vw] py-[5rem] md:py-[4.2rem] border-t border-white/[0.08]">
+          <div class="md:col-span-1 md:col-start-2">
+            <span class="text-[1.2rem] md:text-[1.4rem] tracking-[-0.02em] text-surface/40 block mb-[0.5rem]">02</span>
+          </div>
+          <div class="md:col-span-3">
+            <h3 class="text-[2.5rem] md:text-[2.7rem] font-light tracking-[-0.02em] leading-[1.2] mb-[1.5rem]">Skin-Sense Pressure System</h3>
+            <div class="line bg-white/[0.1] mb-[2rem]"></div>
+            <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.5] text-surface/60 max-w-[50rem]">
+              A piezoelectric sensor under each blade measures contact pressure 200 times per second. Press too hard and the motor adjusts RPM to prevent razor burn. The LED ring shifts from amber to white when pressure is optimal.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="reveal grid grid-cols-1 md:grid-cols-5 gap-[2.5vw] py-[5rem] md:py-[4.2rem] border-t border-white/[0.08]">
+          <div class="md:col-span-1 md:col-start-2">
+            <span class="text-[1.2rem] md:text-[1.4rem] tracking-[-0.02em] text-surface/40 block mb-[0.5rem]">03</span>
+          </div>
+          <div class="md:col-span-3">
+            <h3 class="text-[2.5rem] md:text-[2.7rem] font-light tracking-[-0.02em] leading-[1.2] mb-[1.5rem]">14,000 RPM Linear Motor</h3>
+            <div class="line bg-white/[0.1] mb-[2rem]"></div>
+            <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.5] text-surface/60 max-w-[50rem]">
+              Constant torque regardless of battery level. Suspended in a silicone dampening cradle, operating at 58dB — quieter than a normal conversation. Three adaptive modes: Sensitive (9k), Daily (12k), and Turbo (14k).
+            </p>
+            <div class="flex items-center gap-[1.5rem] mt-[2.5rem]">
+              <span class="pill pill-outline text-blue text-[1.2rem]">9k Sensitive</span>
+              <span class="pill pill-outline text-blue text-[1.2rem]">12k Daily</span>
+              <span class="pill pill-outline text-blue text-[1.2rem]">14k Turbo</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature 4 -->
+        <div class="reveal grid grid-cols-1 md:grid-cols-5 gap-[2.5vw] py-[5rem] md:py-[4.2rem] border-t border-white/[0.08]">
+          <div class="md:col-span-1 md:col-start-2">
+            <span class="text-[1.2rem] md:text-[1.4rem] tracking-[-0.02em] text-surface/40 block mb-[0.5rem]">04</span>
+          </div>
+          <div class="md:col-span-3">
+            <h3 class="text-[2.5rem] md:text-[2.7rem] font-light tracking-[-0.02em] leading-[1.2] mb-[1.5rem]">IPX7 Waterproof</h3>
+            <div class="line bg-white/[0.1] mb-[2rem]"></div>
+            <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.5] text-surface/60 max-w-[50rem]">
+              Fully submersible up to 1 meter. Use in the shower with foam, gel, or nothing at all. Self-cleaning rinse channel flushes debris under running water — no disassembly required.
+            </p>
+          </div>
+        </div>
+
+        <!-- Feature 5 -->
+        <div class="reveal grid grid-cols-1 md:grid-cols-5 gap-[2.5vw] py-[5rem] md:py-[4.2rem] border-t border-white/[0.08] border-b border-white/[0.08]">
+          <div class="md:col-span-1 md:col-start-2">
+            <span class="text-[1.2rem] md:text-[1.4rem] tracking-[-0.02em] text-surface/40 block mb-[0.5rem]">05</span>
+          </div>
+          <div class="md:col-span-3">
+            <h3 class="text-[2.5rem] md:text-[2.7rem] font-light tracking-[-0.02em] leading-[1.2] mb-[1.5rem]">90-Minute Battery</h3>
+            <div class="line bg-white/[0.1] mb-[2rem]"></div>
+            <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.5] text-surface/60 max-w-[50rem]">
+              Li-Ion 900mAh cell charges fully in 60 minutes via USB-C. A 5-minute quick charge delivers one complete shave. The magnetic aluminum dock provides drop-and-go alignment.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ VIDEO SHOWCASE SECTION ═══════════════ -->
+  <section class="min-h-[100svh] relative overflow-hidden bg-surface-light flex flex-col">
+    <!-- Background Video -->
+    <video
+      autoplay muted loop playsinline
+      class="absolute inset-0 w-full h-full object-cover"
+      style="z-index: 0;"
+    >
+      <source src="shaver2.mp4" type="video/mp4" />
+    </video>
+
+    <!-- Radial vignette -->
+    <div class="absolute inset-0 pointer-events-none" style="z-index: 1; background: radial-gradient(ellipse at center, rgba(253,253,253,0.2) 20%, rgba(253,253,253,0.85) 75%);"></div>
+    <!-- Top fade from dark section -->
+    <div class="absolute top-0 left-0 right-0 h-[20%] pointer-events-none" style="z-index: 1; background: linear-gradient(to bottom, #0f1012 0%, transparent 100%);"></div>
+    <!-- Bottom fade to light section -->
+    <div class="absolute bottom-0 left-0 right-0 h-[55%] pointer-events-none" style="z-index: 1; background: linear-gradient(to top, #f2f2f4 0%, transparent 100%);"></div>
+  </section>
+
+  <!-- ═══════════════ SPECS — AUGEN STYLE ═══════════════ -->
+  <section id="specs" class="section-pad bg-surface">
+    <div class="px-[5vw] grid grid-cols-1 md:grid-cols-5 gap-[2.5vw]">
+      <div class="md:col-span-2 md:col-start-3 mb-[6rem] reveal">
+        <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.2]">
+          <span class="block text-ink/50">Technical details</span>
+          <span class="block text-ink">Specifications</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="px-[5vw] grid grid-cols-1 md:grid-cols-5 gap-[2.5vw]">
+      <div class="md:col-span-3 md:col-start-2">
+        <div class="reveal">
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Motor Speed</span>
+            <span class="text-[1.4rem] text-ink font-mono tracking-[-0.02em]">14,000 RPM</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Blade Material</span>
+            <span class="text-[1.4rem] text-ink tracking-[-0.02em]">Titanium Nitride Coated</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Blade Count</span>
+            <span class="text-[1.4rem] text-ink font-mono tracking-[-0.02em]">6</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Battery</span>
+            <span class="text-[1.4rem] text-ink font-mono tracking-[-0.02em]">Li-Ion 900mAh</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Runtime</span>
+            <span class="text-[1.4rem] text-ink font-mono tracking-[-0.02em]">90 minutes</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Charge Time</span>
+            <span class="text-[1.4rem] text-ink font-mono tracking-[-0.02em]">60 min (5 min quick)</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Water Resistance</span>
+            <span class="text-[1.4rem] text-ink tracking-[-0.02em]">IPX7</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Noise Level</span>
+            <span class="text-[1.4rem] text-ink font-mono tracking-[-0.02em]">58 dB</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Weight</span>
+            <span class="text-[1.4rem] text-ink font-mono tracking-[-0.02em]">187g</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Body</span>
+            <span class="text-[1.4rem] text-ink tracking-[-0.02em]">Anodized Aluminum + Soft-Touch</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem] border-b border-ink/[0.06]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Charging</span>
+            <span class="text-[1.4rem] text-ink tracking-[-0.02em]">USB-C + Magnetic Dock</span>
+          </div>
+          <div class="flex items-center justify-between py-[1.8rem]">
+            <span class="text-[1.4rem] text-ink/50 tracking-[-0.02em]">Warranty</span>
+            <span class="text-[1.4rem] text-blue font-medium tracking-[-0.02em]">3 Years</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ WHAT'S IN THE BOX ═══════════════ -->
+  <section class="section-pad bg-surface-warm border-t border-ink/[0.06]">
+    <div class="px-[5vw] grid grid-cols-1 md:grid-cols-5 gap-[2.5vw]">
+      <div class="md:col-span-2 md:col-start-2 mb-[5rem] reveal">
+        <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.2]">
+          <span class="block text-ink/50">Unboxing</span>
+          <span class="block text-ink">Everything included</span>
+        </p>
+      </div>
+    </div>
+    <div class="px-[5vw] grid grid-cols-2 md:grid-cols-4 gap-[1.5rem] md:gap-[2.5vw] max-w-[90rem] mx-auto">
+      <div class="reveal bg-surface-card rounded-[1.5rem] p-[3rem] flex flex-col items-center text-center min-h-[18rem] justify-between border border-ink/[0.04]">
+        <svg class="mb-[2rem]" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0071e3" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M4.22 4.22l2.83 2.83m9.9 9.9l2.83 2.83M1 12h4m14 0h4M4.22 19.78l2.83-2.83m9.9-9.9l2.83-2.83"/></svg>
+        <div>
+          <div class="text-[1.4rem] font-medium text-ink mb-[0.3rem]">Voss Pro Shaver</div>
+          <div class="text-[1.1rem] text-ink/40">Matte Black</div>
+        </div>
+      </div>
+      <div class="reveal stagger-1 bg-surface-card rounded-[1.5rem] p-[3rem] flex flex-col items-center text-center min-h-[18rem] justify-between border border-ink/[0.04]">
+        <svg class="mb-[2rem]" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#6e6e78" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        <div>
+          <div class="text-[1.4rem] font-medium text-ink mb-[0.3rem]">Magnetic Dock</div>
+          <div class="text-[1.1rem] text-ink/40">Aluminum</div>
+        </div>
+      </div>
+      <div class="reveal stagger-2 bg-surface-card rounded-[1.5rem] p-[3rem] flex flex-col items-center text-center min-h-[18rem] justify-between border border-ink/[0.04]">
+        <svg class="mb-[2rem]" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#6e6e78" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <div>
+          <div class="text-[1.4rem] font-medium text-ink mb-[0.3rem]">USB-C Cable</div>
+          <div class="text-[1.1rem] text-ink/40">1m Braided</div>
+        </div>
+      </div>
+      <div class="reveal stagger-3 bg-surface-card rounded-[1.5rem] p-[3rem] flex flex-col items-center text-center min-h-[18rem] justify-between border border-ink/[0.04]">
+        <svg class="mb-[2rem]" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#6e6e78" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <div>
+          <div class="text-[1.4rem] font-medium text-ink mb-[0.3rem]">Travel Case</div>
+          <div class="text-[1.1rem] text-ink/40">Hardshell EVA</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ REVIEWS ═══════════════ -->
+  <section id="reviews" class="section-pad bg-surface border-t border-ink/[0.06]">
+    <div class="px-[5vw] grid grid-cols-1 md:grid-cols-5 gap-[2.5vw] mb-[6rem]">
+      <div class="md:col-span-2 md:col-start-3 reveal">
+        <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.2]">
+          <span class="block text-ink/50">What people say</span>
+          <span class="block text-ink">Reviews</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="px-[5vw] grid grid-cols-1 md:grid-cols-5 gap-[2.5vw]">
+      <div class="md:col-span-3 md:col-start-2 space-y-0">
+        <!-- Review 1 -->
+        <div class="reveal py-[4rem] border-t border-ink/[0.06]">
+          <p class="text-[2rem] md:text-[2.2rem] font-light tracking-[-0.02em] leading-[1.3] mb-[2.5rem]">
+            "I've cycled through Braun, Philips, and two Panasonic models. This is the first shaver where I don't feel anything — no tug, no burn, just smooth skin."
+          </p>
+          <div class="flex items-center gap-[1.2rem]">
+            <img src="https://picsum.photos/seed/review-dm/80/80" alt="Daniel" class="w-[3.2rem] h-[3.2rem] rounded-full object-cover" loading="lazy"/>
+            <div>
+              <div class="text-[1.3rem] font-medium text-ink">Daniel Moreau</div>
+              <div class="text-[1.1rem] text-ink/40">Verified Buyer</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Review 2 -->
+        <div class="reveal py-[4rem] border-t border-ink/[0.06]">
+          <p class="text-[2rem] md:text-[2.2rem] font-light tracking-[-0.02em] leading-[1.3] mb-[2.5rem]">
+            "The magnetic dock alone is worth switching. It sits on my counter like a piece of sculpture. My wife thought it was a speaker."
+          </p>
+          <div class="flex items-center gap-[1.2rem]">
+            <img src="https://picsum.photos/seed/review-ky/80/80" alt="Kenji" class="w-[3.2rem] h-[3.2rem] rounded-full object-cover" loading="lazy"/>
+            <div>
+              <div class="text-[1.3rem] font-medium text-ink">Kenji Yamada</div>
+              <div class="text-[1.1rem] text-ink/40">Verified Buyer</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Review 3 -->
+        <div class="reveal py-[4rem] border-t border-ink/[0.06] border-b border-ink/[0.06]">
+          <p class="text-[2rem] md:text-[2.2rem] font-light tracking-[-0.02em] leading-[1.3] mb-[2.5rem]">
+            "I travel 200 days a year. The hardshell case, travel lock, and 90-minute battery mean I haven't packed a charger for a two-week trip."
+          </p>
+          <div class="flex items-center gap-[1.2rem]">
+            <img src="https://picsum.photos/seed/review-ar/80/80" alt="Anton" class="w-[3.2rem] h-[3.2rem] rounded-full object-cover" loading="lazy"/>
+            <div>
+              <div class="text-[1.3rem] font-medium text-ink">Anton Richter</div>
+              <div class="text-[1.1rem] text-ink/40">Verified Buyer</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ ORDER — AUGEN CTA STYLE ═══════════════ -->
+  <section id="order" class="bg-ink text-surface section-pad">
+    <div class="px-[5vw] grid grid-cols-1 md:grid-cols-5 gap-[2.5vw]">
+      <!-- Left -->
+      <div class="md:col-span-2 reveal flex flex-col items-center md:items-start justify-center">
+        <img
+          src="https://picsum.photos/seed/voss-order-shot/400/560"
+          alt="Voss Pro shaver — matte black"
+          class="w-[18rem] md:w-[22rem] product-glow animate-float"
+          loading="lazy"
+        />
+      </div>
+
+      <!-- Right -->
+      <div class="md:col-span-3 md:col-start-3 reveal stagger-1">
+        <p class="text-[1.2rem] md:text-[1.4rem] tracking-[-0.02em] text-surface/40 mb-[1rem]">Complete Kit</p>
+        <h2 class="text-[3.5rem] md:text-[4rem] font-light tracking-[-0.03em] leading-[1.1] mb-[0.5rem]">Voss Pro</h2>
+        <div class="flex items-baseline gap-[1rem] mb-[3.5rem]">
+          <span class="text-[3rem] font-light tracking-[-0.02em] text-surface">$189</span>
+          <span class="text-[1.4rem] text-surface/30 line-through">$249</span>
+        </div>
+
+        <div class="space-y-0 mb-[4rem]">
+          <div class="flex items-center gap-[1.2rem] py-[1.4rem] border-t border-white/[0.06] text-[1.4rem] text-surface/70">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0071e3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Voss Pro Shaver — Matte Black
+          </div>
+          <div class="flex items-center gap-[1.2rem] py-[1.4rem] border-t border-white/[0.06] text-[1.4rem] text-surface/70">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0071e3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Machined Aluminum Magnetic Dock
+          </div>
+          <div class="flex items-center gap-[1.2rem] py-[1.4rem] border-t border-white/[0.06] text-[1.4rem] text-surface/70">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0071e3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Braided USB-C Cable (1m)
+          </div>
+          <div class="flex items-center gap-[1.2rem] py-[1.4rem] border-t border-white/[0.06] text-[1.4rem] text-surface/70">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0071e3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            Hardshell EVA Travel Case
+          </div>
+          <div class="flex items-center gap-[1.2rem] py-[1.4rem] border-t border-white/[0.06] border-b border-white/[0.06] text-[1.4rem] text-surface/70">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0071e3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            3-Year Warranty + Free Shipping
+          </div>
+        </div>
+
+        <!-- Color selector -->
+        <div class="flex items-center gap-[1.2rem] mb-[3rem]">
+          <span class="text-[1.2rem] text-surface/40 tracking-[-0.02em] uppercase">Color</span>
+          <div class="flex gap-[0.8rem] ml-[0.5rem]">
+            <button class="w-[2.8rem] h-[2.8rem] rounded-full bg-ink-soft border-2 border-blue ring-2 ring-blue/20" title="Matte Black"></button>
+            <button class="w-[2.8rem] h-[2.8rem] rounded-full bg-[#c0c0c8] border-2 border-transparent hover:border-surface/30 transition-all duration-300" title="Brushed Steel"></button>
+            <button class="w-[2.8rem] h-[2.8rem] rounded-full bg-[#2d3a2e] border-2 border-transparent hover:border-surface/30 transition-all duration-300" title="Forest"></button>
+          </div>
+        </div>
+
+        <a href="#" class="inline-flex items-center justify-center bg-blue hover:bg-blue-light text-white rounded-[5.4rem] px-[3rem] py-[1.2rem] text-[1.6rem] font-normal tracking-[-0.02em] transition-all duration-300 gap-[1.2rem]">
+          Add to Cart — $189
+          <span class="arrow-icon border-white/50">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </span>
+        </a>
+
+        <div class="flex items-center gap-[2.5rem] mt-[2.5rem] text-[1.1rem] text-surface/30 tracking-[-0.02em] uppercase">
+          <span class="flex items-center gap-[0.6rem]">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+            Free Shipping
+          </span>
+          <span class="flex items-center gap-[0.6rem]">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            30-Day Returns
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ FAQ ═══════════════ -->
+  <section class="section-pad bg-surface border-t border-ink/[0.06]">
+    <div class="px-[5vw] grid grid-cols-1 md:grid-cols-5 gap-[2.5vw] mb-[5rem]">
+      <div class="md:col-span-2 md:col-start-3 reveal">
+        <p class="text-[1.4rem] md:text-[1.6rem] font-normal tracking-[-0.02em] leading-[1.2]">
+          <span class="block text-ink/50">Support</span>
+          <span class="block text-ink">Common questions</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="px-[5vw] grid grid-cols-1 md:grid-cols-5 gap-[2.5vw]">
+      <div class="md:col-span-3 md:col-start-2">
+        <details class="reveal group border-t border-ink/[0.06]">
+          <summary class="flex items-center justify-between cursor-pointer py-[2.5rem] text-[1.8rem] md:text-[2rem] font-light tracking-[-0.02em] text-ink">
+            How long do the blades last?
+            <svg class="w-[1.6rem] h-[1.6rem] text-ink/30 transition-transform duration-500 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </summary>
+          <p class="pb-[2.5rem] text-[1.4rem] text-ink/50 leading-[1.6] max-w-[50rem]">The titanium-coated blades are rated for 18 months of daily use. Replacement heads cost $29 and snap in with a quarter-turn.</p>
+        </details>
+
+        <details class="reveal stagger-1 group border-t border-ink/[0.06]">
+          <summary class="flex items-center justify-between cursor-pointer py-[2.5rem] text-[1.8rem] md:text-[2rem] font-light tracking-[-0.02em] text-ink">
+            Can I use it with shaving cream?
+            <svg class="w-[1.6rem] h-[1.6rem] text-ink/30 transition-transform duration-500 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </summary>
+          <p class="pb-[2.5rem] text-[1.4rem] text-ink/50 leading-[1.6] max-w-[50rem]">Yes. The Voss works wet or dry. Use it with foam, gel, or in the shower. The IPX7 rating means full submersion is safe.</p>
+        </details>
+
+        <details class="reveal stagger-2 group border-t border-ink/[0.06]">
+          <summary class="flex items-center justify-between cursor-pointer py-[2.5rem] text-[1.8rem] md:text-[2rem] font-light tracking-[-0.02em] text-ink">
+            What's the difference between the three modes?
+            <svg class="w-[1.6rem] h-[1.6rem] text-ink/30 transition-transform duration-500 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </summary>
+          <p class="pb-[2.5rem] text-[1.4rem] text-ink/50 leading-[1.6] max-w-[50rem]">Sensitive (9,000 RPM) for neck and jawline. Daily (12,000 RPM) for standard shaves. Turbo (14,000 RPM) for 3+ days of growth.</p>
+        </details>
+
+        <details class="reveal stagger-3 group border-t border-ink/[0.06]">
+          <summary class="flex items-center justify-between cursor-pointer py-[2.5rem] text-[1.8rem] md:text-[2rem] font-light tracking-[-0.02em] text-ink">
+            What's the return policy?
+            <svg class="w-[1.6rem] h-[1.6rem] text-ink/30 transition-transform duration-500 group-open:rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </summary>
+          <p class="pb-[2.5rem] text-[1.4rem] text-ink/50 leading-[1.6] max-w-[50rem]">30 days, no questions asked. If it doesn't outperform what you're currently using, send it back for a full refund. We cover return shipping.</p>
+        </details>
+
+        <div class="border-t border-ink/[0.06]"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ FOOTER ═══════════════ -->
+  <footer class="bg-surface border-t border-ink/[0.06] py-[4rem]">
+    <div class="px-[5vw] flex flex-col md:flex-row items-center justify-between gap-[2rem]">
+      <div class="flex items-center gap-[1rem]">
+        <div class="nav-glass w-[3.6rem] h-[3.6rem] rounded-full flex items-center justify-center">
+          <span class="font-semibold text-[1.2rem] tracking-tight text-ink">V</span>
+        </div>
+        <span class="text-[1.4rem] font-medium tracking-[-0.02em] text-ink">Voss</span>
+      </div>
+
+      <div class="flex items-center gap-[3rem] text-[1.3rem] text-ink/40">
+        <a href="#" class="hover:text-ink transition-colors duration-300">Support</a>
+        <a href="#" class="hover:text-ink transition-colors duration-300">Warranty</a>
+        <a href="#" class="hover:text-ink transition-colors duration-300">Privacy</a>
+        <a href="#" class="hover:text-ink transition-colors duration-300">Terms</a>
+      </div>
+
+      <div class="text-[1.2rem] text-ink/30">&copy; 2026 Voss Grooming Co.</div>
+    </div>
+  </footer>
+
+  <!-- ═══════════════ SCRIPTS ═══════════════ -->
+  <script>
+    // Scroll reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('visible');
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+    // Color selector
+    document.querySelectorAll('[title]').forEach(btn => {
+      if (!btn.closest('.flex.gap-\\[0\\.8rem\\]')) return;
+      btn.addEventListener('click', () => {
+        btn.parentElement.querySelectorAll('button').forEach(b => {
+          b.classList.remove('border-blue', 'ring-2', 'ring-blue/20');
+          b.classList.add('border-transparent');
+        });
+        btn.classList.remove('border-transparent');
+        btn.classList.add('border-blue', 'ring-2', 'ring-blue/20');
+      });
+    });
+
+    // Nav color toggle — detect dark sections
+    const nav = document.getElementById('navbar');
+    const darkSections = document.querySelectorAll('section.bg-ink');
+
+    function updateNavColor() {
+      const navBottom = nav.getBoundingClientRect().bottom;
+      let overDark = false;
+      darkSections.forEach(section => {
+        const rect = section.getBoundingClientRect();
+        if (rect.top < navBottom && rect.bottom > 0) {
+          overDark = true;
+        }
+      });
+      if (overDark) {
+        nav.classList.add('nav-dark');
+      } else {
+        nav.classList.remove('nav-dark');
+      }
+    }
+
+    window.addEventListener('scroll', updateNavColor, { passive: true });
+    updateNavColor();
+  </script>
+</body>
+</html>
